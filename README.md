@@ -41,7 +41,7 @@ node tools/serve.mjs
 |---|---|
 | `js/` | 遊戲程式。要調難度，改 `config.js`；要改句子，改 `lines.js` 和 `ends.js` |
 | `assets/` | 事先算好的光線、封面圖 |
-| `tools/` | `bake.mjs` 重算光線（改過廚房擺設要重跑）、`bots.mjs` 讓機器人試玩幾百局、`build.mjs` 打包 |
+| `tools/` | `bake.mjs` 重算光線（改過廚房擺設要重跑）、`bots.mjs` 讓機器人試玩幾百局、`build.mjs` 打包、`soak.html` 讓機器人在手機瀏覽器裡一直玩，看會不會當機 |
 | `docs/` | 打包好的版本，網頁就是用這裡的檔案 |
 
 ## 用到的東西

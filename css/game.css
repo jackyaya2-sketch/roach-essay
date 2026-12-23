@@ -16,10 +16,10 @@ button{font:inherit;color:inherit;border:0;background:none;touch-action:manipula
 #mood,#goal,#talk{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;will-change:transform}#mood.on,#goal.on,#talk.on{visibility:visible}
 #mood b{position:absolute;left:-27px;top:-27px;width:54px;height:54px;border-radius:50%;background:#fff;display:grid;place-items:center;font:400 40px/1 Iansui,"Kaiti TC",sans-serif;color:#2b3040;box-shadow:0 3px 10px rgba(0,0,0,.28)}
 #mood.pop b{animation:pop .22s}#mood[data-k="，"] b,#mood[data-k="…"] b{transform:scale(.72);color:#6b6458}#mood[data-k="？"] b{color:#d97a12}#mood[data-k="！"] b,#mood[data-k="‼"] b{color:#d22f24;transform:scale(1.1)}
-#mood.off:after{content:"";position:absolute;left:-6px;top:-9px;border:9px solid transparent;border-left:16px solid #fff;border-right:0;transform-origin:6px 9px;transform:rotate(var(--a)) translateX(28px)}
+#mood.off:after{content:"";position:absolute;left:0;top:-9px;width:21px;height:18px;background:#fff;clip-path:polygon(100% 50%,0 0,27% 50%,0 100%);transform-origin:0 9px;transform:rotate(var(--a)) translateX(29px)}
 #goal span{position:absolute;transform:translate(-50%,-100%);bottom:auto;top:-9px;white-space:nowrap;background:#ffb300;color:#3a2a10;font-size:14px;font-weight:700;line-height:1;padding:6px 9px;border-radius:7px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 #goal b{position:absolute;left:0;top:0;width:0;height:0}#goal b:before{content:"";position:absolute;left:-7px;top:-7px;border:7px solid transparent;border-top:9px solid #ffb300;border-bottom:0}
-#goal.off b:before{left:0;top:-10px;border:10px solid transparent;border-left:18px solid #ffb300;border-right:0;animation:point .7s infinite alternate ease-in-out}
+#goal.off b{filter:drop-shadow(0 1px 1px rgba(60,40,0,.55))}#goal.off b:before{left:-3px;top:-12px;width:29px;height:24px;border:0;background:#ffb300;clip-path:polygon(100% 50%,0 0,27% 50%,0 100%);animation:point .7s infinite alternate ease-in-out}
 #talk{white-space:nowrap}#talk:not(:empty){text-indent:0}#talk{font-size:16px}#talk.on{font-weight:700}#talk{color:#2b3040}
 #talk::before{content:none}#talk>span{position:absolute;transform:translate(-50%,-50%);background:#fff;border-radius:12px;padding:7px 12px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
 #joy{position:absolute;left:max(92px,24vw);top:calc(100% - 112px - env(safe-area-inset-bottom));width:0;height:0}#joy:before{content:"";position:absolute;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;border:3px solid rgba(255,255,255,.72);background:rgba(255,255,255,.16)}

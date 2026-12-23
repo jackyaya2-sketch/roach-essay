@@ -1,0 +1,37 @@
+// 畫面上的東西：稿紙條（正在寫的作文）、鉛筆、心情標點、要去哪裡、飛的按鈕
+import { clamp } from './core.js';
+import { CONFIG as C } from './config.js';
+import { HOME } from './map.js';
+const $ = s => document.querySelector(s), E = C.essay;
+export class Hud {
+  constructor(onChar) {
+    this.onChar = onChar; this.row = $('#row'); this.row.innerHTML = '<i></i>'.repeat(E.strip); this.cells = [...this.row.children]; this.mood = $('#mood'); this.goal = $('#goal'); this.arrow = $('#goal b'); this.goalT = $('#goal span'); this.talk = $('#talk'); this.fly = $('#fly'); this.flyT = $('#fly span'); this.flyR = $('#fly circle'); this.pen = $('#pen'); this.tag = $('#tag'); this.edge = $('#edge'); this.cur = null; this.t = 0; this.shown = 0; this.said = 0; this.goalKey = ''; this.last = {};
+  }
+  reset() { this.cur = null; this.shown = 0; for (const c of this.cells) { c.textContent = ''; c.className = ''; } this.talk.classList.remove('on'); this.mood.classList.remove('on'); }
+  day(cfg) { this.tag.textContent = `${cfg.date}　${cfg.name}`; }
+  // 稿紙條：把 essay.queue 一句一句寫出來；危險的句子馬上蓋掉
+  write(q, dt) {
+    const c = this.cur; if (q.length && (!c || q[0].urgent && !c.urgent || this.shown >= c.len && this.t > (q[0].urgent ? 0.25 : Math.max(E.hold, c.hold)))) { const n = q.shift(); n.chars = [...n.text]; n.len = n.chars.length; this.cur = n; this.shown = 0; this.t = 0; this.acc = 0; this.row.classList.toggle('red', !!n.red); this.cells.forEach((e, i) => { e.textContent = ''; e.className = i < n.len ? '' : ''; }); }
+    const k = this.cur; if (!k) return; if (this.shown < k.len) { this.acc += dt * E.speed * (k.urgent ? 2.2 : 1); while (this.acc >= 1 && this.shown < k.len) { this.acc--; const ch = k.chars[this.shown], e = this.cells[this.shown++]; e.textContent = ch; e.className = /[，。！？、]/.test(ch) ? 'p' : ''; this.onChar?.(k.red); } this.t = 0; } else this.t += dt;
+  }
+  say(text) { this.talk.textContent = text; this.talk.classList.add('on'); this.said = 1.5; }
+  set(el, k, v) { if (this.last[k] !== v) { this.last[k] = v; el(v); } }
+  // 把世界裡的一點放到畫面上；看不到就貼在邊邊
+  place(el, p, view, pad, top, bottom) { const w = view.w, h = view.h; let { x, y } = p, off = p.behind || x < pad || x > w - pad || y < top || y > h - bottom; if (off) { const cx = w / 2, cy = h * 0.45; let dx = x - cx, dy = y - cy; if (p.behind) dy = Math.abs(dy) + h * 0.2; const s = Math.min(dx > 0 ? (w - pad - cx) / dx : dx < 0 ? (pad - cx) / dx : 1e9, dy > 0 ? (h - bottom - cy) / dy : dy < 0 ? (top - cy) / dy : 1e9); x = cx + dx * s; y = cy + dy * s; this.ang = Math.atan2(dy, dx); } 
+    if (off && this.ry && Math.abs(x - this.rx) < 88 && y > this.ry - 60 && y < this.ry + 118) y = Math.min(h - 36, this.ry + 118);   // 不要蓋住蟑螂
+    if (el === this.mood) { this.mx = x; this.my = y; } else if (el === this.goal && this.mood.classList.contains('on') && Math.abs(x - this.mx) < 84 && Math.abs(y - 18 - this.my) < 60) y = this.my > h * 0.5 ? this.my - 44 : this.my + 78;   // 兩個牌子不要疊在一起
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; return off; }
+  update(game, view, dt, playing) {
+    this.write(game.essay.queue, dt); const r = game.roach, g = game.gran, L = C.hunger, f = clamp(game.hunger, 0, 1), sec = game.hunger * L.full;
+    this.set(v => { const len = 14 + v; this.pen.innerHTML = `<rect x="1" y="5" width="14" height="16" rx="4" fill="#ee8c95"/><rect x="14" y="5" width="9" height="16" fill="#c3c9cf"/><rect x="23" y="5" width="${len}" height="16" fill="#f7b92b"/><rect x="23" y="10" width="${len}" height="5" fill="#e39c14"/><path d="M${23 + len} 5l18 8-18 8z" fill="#f0d3a2"/><path d="M${34.5 + len} 10.1l6.5 2.9-6.5 2.9z" fill="#2a2a2e"/>`; }, 'pen', Math.round(f * 110)); this.set(v => this.pen.classList.toggle('low', v), 'low', sec < L.low);
+    // 飛／爬
+    const grab = playing && r.mode === 'walk' ? r.canGrab() : null, cool = r.mode === 'fly' ? 1 - r.flyT / C.roach.fly : 1 - r.cool / C.roach.flyCool; this.set(v => { this.flyT.textContent = v; this.fly.classList.toggle('grab', v === '爬'); }, 'fly', grab ? '爬' : '飛'); this.set(v => { this.flyR.style.strokeDashoffset = 264 * (1 - v / 60); this.fly.classList.toggle('wait', v < 60 && r.mode !== 'fly' && !grab); }, 'cool', Math.round(clamp(grab ? 1 : cool, 0, 1) * 60)); if (this.last.gw !== !!grab) { this.last.gw = !!grab; this.fly.classList.toggle('wait', cool < 1 && r.mode !== 'fly' && !grab); }
+    { const q = view.project(r.p.x * 0.01, r.p.y * 0.01 + 0.01, r.p.z * 0.01); this.rx = q.behind || view.cam.first ? 0 : q.x; this.ry = q.behind || view.cam.first ? 0 : q.y; }
+    // 阿嬤的心情：標點符號
+    const m = g.mark, on = playing; this.mood.classList.toggle('on', on); if (on) { this.set(v => { this.mood.firstElementChild.textContent = v; this.mood.dataset.k = v; this.mood.classList.remove('pop'); void this.mood.offsetWidth; this.mood.classList.add('pop'); }, 'mark', m); const h = view.gran.headPos(view.v2 ||= view.v.clone()), off = this.place(this.mood, view.project(h.x, h.y + 0.34, h.z), view, 34, 122, 210); this.mood.classList.toggle('off', off); if (off) this.mood.style.setProperty('--a', this.ang + 'rad'); }
+    if (this.said > 0 && (this.said -= dt) <= 0) this.talk.classList.remove('on'); if (this.said > 0 && this.mx) { const x = clamp(this.mx, 92, view.w - 92), y = this.my > 172 ? this.my - 48 : this.my + 48; this.talk.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; }
+    // 要去哪裡
+    const d = game.dish; if (d && playing) { const to = d.got ? { x: HOME.door[0], y: 3, z: HOME.door[1] + 4, t: '回家' } : { x: d.x, y: d.y + 7, z: d.z, t: d.name }, far = Math.hypot(to.x - r.p.x, to.y - r.p.y, to.z - r.p.z); this.set(v => { this.goalT.textContent = v; this.goalW = v.length * 7 + 9; }, 'goal', to.t); const show = far > 24; this.goal.classList.toggle('on', show); if (show) { const off = this.place(this.goal, view.project(to.x * 0.01, to.y * 0.01, to.z * 0.01), view, 26 + this.goalW, 136, 214); this.goal.classList.toggle('off', off); if (off) { const c = Math.cos(this.ang), n = Math.sin(this.ang), k = Math.min((this.goalW + 5) / Math.max(1e-3, Math.abs(c)), 18 / Math.max(1e-3, Math.abs(n))); this.arrow.style.transform = `translate(${(c * k).toFixed(1)}px, ${(n * k - 22).toFixed(1)}px) rotate(${this.ang.toFixed(3)}rad)`; } else this.arrow.style.transform = ''; } } else this.goal.classList.remove('on');
+    const s = g.slip && !g.slip.done ? g.slip.t / g.slip.warn : 0, near = s && Math.hypot(g.slip.c.x - r.p.x, g.slip.c.y - r.p.y, g.slip.c.z - r.p.z) < 40; this.edge.style.opacity = near ? (0.25 + s * 0.75).toFixed(2) : g.wild && playing ? 0.18 : 0;
+  }
+}

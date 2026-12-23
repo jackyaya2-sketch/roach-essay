@@ -1,0 +1,19 @@
+// 手機：左邊按哪裡，搖桿就在哪裡；右邊滑動轉視角；「飛」按鈕。電腦：WASD／方向鍵、Shift 慢走、空白鍵飛、滑鼠拖曳轉視角
+import { clamp } from './core.js';
+const R = 50;
+export class Input {
+  constructor(pad, joy, fly) {
+    this.x = 0; this.y = 0; this.mag = 0; this.lookX = 0; this.lookY = 0; this.flyDown = false; this.flyHeld = false; this.keys = new Set(); this.pad = pad; this.joy = joy; this.knob = joy.firstElementChild; this.stick = null; this.drag = null; this.any = false; this.enabled = false;
+    pad.addEventListener('pointerdown', e => { if (!this.enabled) return; this.any = true; const w = innerWidth, h = innerHeight; if (e.pointerType !== 'mouse' && !this.stick && e.clientX < w * 0.56 && e.clientY > h * 0.3) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; joy.style.left = e.clientX + 'px'; joy.style.top = e.clientY + 'px'; joy.classList.add('on'); this.move(e); } else if (!this.drag) this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { pad.setPointerCapture(e.pointerId); } catch { /* 有的瀏覽器不給抓 */ } });
+    pad.addEventListener('pointermove', e => { if (this.stick?.id === e.pointerId) this.move(e); else if (this.drag?.id === e.pointerId) { this.lookX += e.clientX - this.drag.x; this.lookY += e.clientY - this.drag.y; this.drag.x = e.clientX; this.drag.y = e.clientY; } });
+    const up = e => { if (this.stick?.id === e.pointerId) { this.stick = null; this.x = this.y = this.mag = 0; joy.classList.remove('on'); joy.style.left = joy.style.top = ''; this.knob.style.transform = ''; } if (this.drag?.id === e.pointerId) this.drag = null; }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, up);
+    fly.addEventListener('pointerdown', e => { e.preventDefault(); if (!this.enabled) return; this.any = true; this.flyDown = this.flyHeld = true; fly.classList.add('down'); try { fly.setPointerCapture(e.pointerId); } catch { /* 同上 */ } }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) fly.addEventListener(n, () => { this.flyHeld = false; fly.classList.remove('down'); });
+    addEventListener('keydown', e => { if (!this.enabled || e.metaKey || e.ctrlKey) return; const k = e.code; if (/^(Key[WASD]|Arrow|Shift|Space)/.test(k)) { e.preventDefault(); this.any = true; if (k === 'Space' && !e.repeat) this.flyDown = this.flyHeld = true; this.keys.add(k); } }); addEventListener('keyup', e => { this.keys.delete(e.code); if (e.code === 'Space') this.flyHeld = false; }); addEventListener('blur', () => this.clear());
+  }
+  move(e) { const s = this.stick; let dx = e.clientX - s.x, dy = e.clientY - s.y; const d = Math.hypot(dx, dy); if (d > R * 1.5) { s.x += dx * (1 - R * 1.5 / d); s.y += dy * (1 - R * 1.5 / d); dx = e.clientX - s.x; dy = e.clientY - s.y; this.joy.style.left = s.x + 'px'; this.joy.style.top = s.y + 'px'; } const m = Math.min(1, Math.hypot(dx, dy) / R), l = Math.hypot(dx, dy) || 1; this.x = dx / l; this.y = -dy / l; this.mag = m < 0.16 ? 0 : m; const q = Math.min(d, R); this.knob.style.transform = `translate(${dx / l * q}px, ${dy / l * q}px)`; }
+  clear() { this.keys.clear(); this.stick = this.drag = null; this.x = this.y = this.mag = this.lookX = this.lookY = 0; this.flyDown = this.flyHeld = false; this.joy.classList.remove('on'); this.joy.style.left = this.joy.style.top = ''; this.knob.style.transform = ''; }
+  read() {   // 每一格畫面讀一次
+    const k = this.keys; let { x, y, mag } = this; if (!this.stick && k.size) { x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0); y = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0); const l = Math.hypot(x, y); if (l) { x /= l; y /= l; mag = k.has('ShiftLeft') || k.has('ShiftRight') ? 0.4 : 1; } else mag = 0; }
+    const o = { x, y, mag, fly: this.flyDown, hold: this.flyHeld, lookX: this.lookX, lookY: this.lookY, dragging: !!this.drag }; this.flyDown = false; this.lookX = this.lookY = 0; return o;
+  }
+}

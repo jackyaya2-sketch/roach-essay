@@ -1,0 +1,25 @@
+<!DOCTYPE html><meta charset="utf-8"><title>路標檢查</title>
+<style>body{margin:0;background:#1b1713;color:#fff;font:14px/1.7 sans-serif}iframe{position:fixed;left:0;top:0;border:0;opacity:.35}pre{position:relative;margin:0;padding:16px;white-space:pre-wrap}</style>
+<iframe id="f"></iframe><pre id="o">載入中…</pre>
+<script type="module">
+// 檢查用：14 種螢幕 × 12 個方向 × 阿嬤在 3 個地方，看路標（阿嬤的標點、要去哪裡）會不會跑出畫面，或疊到別的東西
+// 不等畫面重畫，自己一格一格推進，所以分頁在背景也量得準
+const f = document.querySelector('#f'), o = document.querySelector('#o'), zz = ms => new Promise(r => setTimeout(r, ms));
+f.src = (new URLSearchParams(location.search).get('src') || '/') + '?debug';   // ?src=/docs/ 測打包好的版本
+for (let i = 0; i < 200 && !f.contentWindow.dbg; i++) await zz(200);
+const w = f.contentWindow, d = w.document, $ = s => d.querySelector(s), PI = Math.PI; $('#title').style.display = 'none'; $('#cover')?.remove(); w.dbg.view.R.render = () => {};
+const box = s => { const b = $(s)?.getBoundingClientRect(); return b && b.width ? b : null; }, hit = (a, b, m) => a && b && a.left < b.right - m && a.right > b.left + m && a.top < b.bottom - m && a.bottom > b.top + m;
+const SIZE = [[360, 560], [360, 592], [360, 640], [375, 553], [375, 629], [390, 700], [390, 844], [430, 820], [667, 331], [844, 340], [844, 390], [915, 360], [768, 1024], [1211, 908]], out = window.out = []; let bads = 0;
+for (const [W, H] of SIZE) {
+  f.style.width = W + 'px'; f.style.height = H + 'px'; await zz(60); const { game, view, hud } = w.dbg, bad = {}, add = (k, v) => { (bad[k] ||= []).push(v); bads++; }; view.resize(); w.dbg.state = 'play'; w.dbg.begin(); w.dbg.state = 'menu';
+  const run = n => { for (let k = 0; k < n; k++) { view.frame(game, 1 / 60, { fear: 0, dead: 0 }); hud.update(game, view, 1 / 60, true); } }, sign = () => [['牌子', box('#goal.on span'), $('#goal').classList.contains('off')], ['阿嬤', box('#mood.on b'), $('#mood').classList.contains('off')]];
+  run(20); { const [G, M] = sign(), T = box('#today.on span'); if (hit(G[1], T, 2)) add('開場：牌子x大字', ''); if (hit(M[1], T, 5)) add('開場：阿嬤x大字', ''); } hud.big = null;
+  for (const [gx, gz] of [[60, -150], [-150, 60], [40, 140]]) for (let i = 0; i < 12; i++) {
+    const a = i * PI / 6, r = game.roach, g = game.gran; r.reset([-20, 0, -22], a); view.roach.reset(); view.cam.reset(a); g.set('chore'); g.x = gx; g.z = gz; run(14);
+    const [G, M] = sign(), t = i * 30 + '°'; if (hit(G[1], M[1], 2) && (G[2] || M[2])) add('牌子x阿嬤', t);
+    for (const [k, b, off] of [G, M]) { if (!b) continue; if (b.left < 0 || b.right > W || b.top < 0 || b.bottom > H) add(k + '出界', t); if (!off) continue; for (const [n, s] of [['稿紙', '#row'], ['鉛筆', '#pen'], ['日期', '#tag'], ['暫停', '#pause'], ['飛', '#fly']]) if (hit(b, box(s), 3)) add(k + 'x' + n, t); if (hud.rx && Math.abs((b.left + b.right) / 2 - hud.rx) < 55 && b.bottom > hud.ry - 34 && b.top < hud.ry + 22) add(k + 'x蟑螂', t); }
+  }
+  out.push(`${W}×${H}　${Object.keys(bad).length ? '⚠ ' + Object.entries(bad).map(([k, v]) => `${k} ${v.length} 次 ${v.slice(0, 4)}`).join('、') : 'ok'}`); o.textContent = out.join('\n');
+}
+out.push(bads ? `有 ${bads} 個地方疊到` : '全部沒問題'); o.textContent = out.join('\n'); f.remove();
+</script>

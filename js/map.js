@@ -53,9 +53,9 @@ export function blocked(ax, ay, az, bx, by, bz, skip = null) {
   for (const b of boxes) {
     if (b === skip || b.wall) continue;
     let t0 = 0, t1 = 1;
-    if (Math.abs(dx) < 1e-6) { if (ax < b.x0 || ax > b.x1) continue; } else { let p = (b.x0 - ax) / dx, q = (b.x1 - ax) / dx; if (p > q) [p, q] = [q, p]; if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) continue; }
-    if (Math.abs(dy) < 1e-6) { if (ay < b.y0 || ay > b.y1) continue; } else { let p = (b.y0 - ay) / dy, q = (b.y1 - ay) / dy; if (p > q) [p, q] = [q, p]; if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) continue; }
-    if (Math.abs(dz) < 1e-6) { if (az < b.z0 || az > b.z1) continue; } else { let p = (b.z0 - az) / dz, q = (b.z1 - az) / dz; if (p > q) [p, q] = [q, p]; if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) continue; }
+    if (Math.abs(dx) < 1e-6) { if (ax < b.x0 || ax > b.x1) continue; } else { let p = (b.x0 - ax) / dx, q = (b.x1 - ax) / dx; if (p > q) { const s = p; p = q; q = s; } if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) continue; }
+    if (Math.abs(dy) < 1e-6) { if (ay < b.y0 || ay > b.y1) continue; } else { let p = (b.y0 - ay) / dy, q = (b.y1 - ay) / dy; if (p > q) { const s = p; p = q; q = s; } if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) continue; }
+    if (Math.abs(dz) < 1e-6) { if (az < b.z0 || az > b.z1) continue; } else { let p = (b.z0 - az) / dz, q = (b.z1 - az) / dz; if (p > q) { const s = p; p = q; q = s; } if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) continue; }
     if (t1 - t0 > 1e-4) return b;
   }
   return null;
@@ -97,12 +97,14 @@ export const DISHES = { powder: { x: 66, y: 74, z: -22, name: '花生粉' }, mel
 // 第一天的碎屑：從家門口一路排到桌腳，再排到花生粉
 export const TRAIL = [[-158, 0, -166], [-144, 0, -148], [-126, 0, -133], [-105, 0, -119], [-82, 0, -107], [-57, 0, -96], [-31, 0, -84], [-5, 0, -70], [21, 0, -55], [43, 0, -42], [56, 74, -32]];
 // 鏡頭用：從 a 往 b 看，第一個擋住的東西在幾成的地方（1＝沒擋住）。細細的桌腳不算
-export function rayT(ax, ay, az, bx, by, bz) {
-  const d = [bx - ax, by - ay, bz - az], a = [ax, ay, az]; let best = 1;
+export function rayT(ax, ay, az, bx, by, bz) {   // 每一格都會算，不要在裡面建陣列或物件：手機會一直堆垃圾
+  const dx = bx - ax, dy = by - ay, dz = bz - az; let best = 1;
   for (const b of boxes) {
-    if (!b.wall && b.x1 - b.x0 < 9 && b.z1 - b.z0 < 9) continue; const lo = [b.x0, b.y0, b.z0], hi = [b.x1, b.y1, b.z1]; let t0 = 0, t1 = 1, ok = true;
-    for (let i = 0; i < 3 && ok; i++) { if (Math.abs(d[i]) < 1e-6) { if (a[i] < lo[i] || a[i] > hi[i]) ok = false; } else { let p = (lo[i] - a[i]) / d[i], q = (hi[i] - a[i]) / d[i]; if (p > q) [p, q] = [q, p]; if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) ok = false; } }
-    if (ok && t0 > 0 && t0 < best) best = t0;
+    if (!b.wall && b.x1 - b.x0 < 9 && b.z1 - b.z0 < 9) continue; let t0 = 0, t1 = 1;
+    if (Math.abs(dx) < 1e-6) { if (ax < b.x0 || ax > b.x1) continue; } else { let p = (b.x0 - ax) / dx, q = (b.x1 - ax) / dx; if (p > q) { const s = p; p = q; q = s; } if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) continue; }
+    if (Math.abs(dy) < 1e-6) { if (ay < b.y0 || ay > b.y1) continue; } else { let p = (b.y0 - ay) / dy, q = (b.y1 - ay) / dy; if (p > q) { const s = p; p = q; q = s; } if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) continue; }
+    if (Math.abs(dz) < 1e-6) { if (az < b.z0 || az > b.z1) continue; } else { let p = (b.z0 - az) / dz, q = (b.z1 - az) / dz; if (p > q) { const s = p; p = q; q = s; } if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) continue; }
+    if (t0 > 0 && t0 < best) best = t0;
   }
   return best;
 }

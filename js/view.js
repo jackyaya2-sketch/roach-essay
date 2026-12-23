@@ -37,7 +37,10 @@ export class View {
   day(i, game) { this.mood = i; const m = MOOD[i], A = G; A.uLamp.value.copy(m.lamp); A.uSun.value.copy(m.sun); A.uAmb.value.copy(m.amb); A.uWin.value.copy(m.win); A.uBulb.value = m.bulb; this.ex = 0; calendar(this.A, C.days[i], i); if (game) { this.food.setDish(game.dish); this.roach.reset(); this.gran.reset(); this.stock(i); } }
   // 搬回家的菜擺在瓶蓋桌上
   stock(n) { this.shelf.clear(); for (let i = 0; i < n; i++) this.shelf.add(this.plate(i)); }
-  plate(i) { const m = new THREE.Mesh(dishKit(C.days[i].dish, false).geometry(), material('live')); m.scale.setScalar(0.001 * [0.85, 0.8, 0.62][i]); m.position.set(HOMEAT[0] + 0.012 + [-0.006, 0.007, 0.001][i], 0.0146, HOMEAT[1] + 0.13 + [0.004, 0.005, -0.006][i]); m.material.uniforms.uL.value.set(0.05, 0, 0.1, 1.2); return m; }
+  plate(i, hand) {   // 每種菜的模型只做一次，之後重複用；hand＝蟑螂抱著的那個
+    const g = (this.pg ||= [])[i] ||= dishKit(C.days[i].dish, false).geometry(); if (!this.pm) (this.pm = material('live')).uniforms.uL.value.set(0.05, 0, 0.1, 1.2); const m = new THREE.Mesh(g, hand ? this.roach.mat : this.pm);
+    if (hand) m.scale.setScalar(0.001); else { m.scale.setScalar(0.001 * [0.85, 0.8, 0.62][i]); m.position.set(HOMEAT[0] + 0.012 + [-0.006, 0.007, 0.001][i], 0.0146, HOMEAT[1] + 0.13 + [0.004, 0.005, -0.006][i]); } return m;
+  }
   relight() { makeEnv(this.R); }   // 手機切走再回來，顯示卡的東西會不見
   // 眼睛會適應亮度：太陽底下暗一點、冰箱底下亮一點
   expose(p, dt) {

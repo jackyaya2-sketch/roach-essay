@@ -7,12 +7,12 @@ export const CONFIG = {
     fallMax: 125, gravity: 420,           // 掉下來像落葉，不會受傷
     size: 1.7, tall: 2.7,
   },
-  cam: {
-    near: { back: 20, up: 7.5, fov: 84, look: 2.2 },          // 平常貼著地面跟在後面
-    danger: { back: 32, up: 22, fov: 94, time: 0.15 },        // 拖鞋要打下來：退後、拉高
-    first: { up: 2.0, fov: 84 },                              // 第一視角（原本的規格，離地 2 公分）
+  cam: {                                  // 第一視角：眼睛離地 2 公分
+    eye: 2.0, fov: 84, runFov: 5, flyFov: 10, spin: 15,        // 跑起來、飛起來視野會張開一點；轉身一秒最多轉幾弧度
+    danger: { up: 1.5, down: 0.2, fov: 12, time: 0.15 },       // 拖鞋的影子罩住你：抬頭、張大眼睛，看得到圈圈的邊
+    dive: { back: 10.5, up: 6.2, time: 1.0 },                  // 每天開場從背後鑽進眼睛裡
   },
-  slipper: { ring: 12.5, kill: 10.6, recover: 0.6, draw: 0.55, throwMin: 1.05 },   // 圓圈半徑、真正會打到的範圍、收手、抽拖鞋
+  slipper: { ring: 12.5, kill: 10.6, recover: 0.6, draw: 0.55, throwMin: 1.25 },   // 圓圈半徑、真正會打到的範圍、收手、抽拖鞋
   gran: {
     speed: 86, walk: 62, reach: 74, reachUp: 205, listen: 2.5, lose: 6, scream: 1.5, rage: 6, rageSpeed: 1.3,
     see: 310, fov: 78, busyFov: 46, safeStart: 15, eye: 146,
@@ -22,9 +22,9 @@ export const CONFIG = {
   hunger: { full: 90, start: 0.62, low: 14 },      // 鉛筆寫多久會用完
   // 每一天：影子多久才打下來、刀聲停多久才回頭、回頭看多久、中間做家事多久、會不會往你要跑的方向打、眼睛多利
   days: [
-    { date: '臘月十六', name: '尾牙', left: 13, dish: 'powder', warn: 1.0, cue: 0.95, look: [1.5, 2.0], busy: [5.5, 8], lead: 0, eye: 0.85, throws: false },
-    { date: '臘月十八', name: '辦年貨', left: 11, dish: 'melon', warn: 0.85, cue: 0.8, look: [1.7, 2.3], busy: [5, 7.5], lead: 0.35, eye: 1.05, throws: true },
-    { date: '臘月廿一', name: '灌香腸', left: 8, dish: 'sausage', warn: 0.85, cue: 0.7, look: [1.8, 2.6], busy: [4.5, 7], lead: 0.6, eye: 1.2, throws: true },
+    { date: '臘月十六', name: '尾牙', left: 13, dish: 'powder', warn: 1.2, cue: 0.95, look: [1.5, 2.0], busy: [5.5, 8], lead: 0, eye: 0.85, throws: false },
+    { date: '臘月十八', name: '辦年貨', left: 11, dish: 'melon', warn: 1.1, cue: 0.8, look: [1.7, 2.3], busy: [5, 7.5], lead: 0.35, eye: 1.05, throws: true },
+    { date: '臘月廿一', name: '灌香腸', left: 8, dish: 'sausage', warn: 1.05, cue: 0.7, look: [1.8, 2.6], busy: [4.5, 7], lead: 0.6, eye: 1.2, throws: true },
   ],
   essay: { strip: 14, speed: 17, hold: 1.25, perDay: 7, noRepeat: 5, idle: 12 },   // 稿紙條 14 格、每秒寫幾個字、一句最少停多久
   score: { base: 48, day: 8, dish: 2, scare: 3, scareMax: 3, gemMax: 9 },

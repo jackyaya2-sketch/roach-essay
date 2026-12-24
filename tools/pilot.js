@@ -1,16 +1,16 @@
 // 檢查用：在網頁裡用「搖桿」玩的機器人。它只能照鏡頭的方向推搖桿，跟真人一樣，所以能檢查鏡頭好不好控制。
 import { Bot } from './bots.mjs';
 export function pilot(o = {}) {
-  const d = window.dbg, bot = new Bot({ react: 0.35, care: 0.8, goof: 0, panic: 0.1, ...o }), I = d.input, old = I.read.bind(I), log = { t: 0, turn: [], flips: 0, dist: [], off: 0, n: 0, days: [], ends: [] }; let sx = 0, sy = 0, py = 0, pt = 0, day = -1; const think = bot.think.bind(bot); bot.think = q => (bot.lastCmd = think(q));
+  const d = window.dbg, bot = new Bot({ react: 0.35, care: 0.8, goof: 0, panic: 0.1, ...o }), I = d.input, old = I.read.bind(I), log = { t: 0, turn: [], flips: 0, n: 0, days: [], ends: [] }; let sx = 0, sy = 0, py = 0, pt = 0, day = -1; const think = bot.think.bind(bot); bot.think = q => (bot.lastCmd = think(q));
   I.read = () => {
     const g = d.game, r = g.roach, c = d.view.cam, s = old(); if (g.phase !== 'play') return { x: 0, y: 0, mag: 0, fly: false, hold: false, lookX: 0, lookY: 0 }; if (g.day !== day) { day = g.day; bot.reset(); }
     const w = bot.think(g), climb = r.mode === 'climb' && r.n.y < 0.5; let x, y; if (climb) { x = w.x * r.n.z - w.z * r.n.x; y = w.y; } else { const a = c.yaw + c.turn, sn = Math.sin(a), cs = Math.cos(a); y = w.x * sn + w.z * cs; x = -w.x * cs + w.z * sn; if (c.mirror) y = y < 0 ? -y : y; }
     const l = Math.hypot(x, y) || 1, m = w.power || 0; x = x / l * m; y = y / l * m; sx += (x - sx) * 0.3; sy += (y - sy) * 0.3; const mag = Math.min(1, Math.hypot(sx, sy)), q = mag || 1;   // 手指移動要一點時間
-    const dt = 1 / 60, yaw = c.yaw, dy = Math.abs(((yaw - py + Math.PI * 3) % (Math.PI * 2)) - Math.PI) / dt * 57.3; py = yaw; log.n++; if (log.n > 2) { log.turn.push(dy); if (Math.abs(c.turn) > 2.6 && pt < 1) log.flips++; pt = Math.abs(c.turn); } const v = d.view.project(r.p.x * 0.01, r.p.y * 0.01, r.p.z * 0.01); if (v.behind || Math.abs(v.nx) > 0.8 || Math.abs(v.ny) > 0.85) log.off++; log.dist.push(c.pos.distanceTo({ x: r.p.x, y: r.p.y, z: r.p.z })); log.t += dt;
+    const dt = 1 / 60, yaw = c.yaw, dy = Math.abs(((yaw - py + Math.PI * 3) % (Math.PI * 2)) - Math.PI) / dt * 57.3; py = yaw; log.n++; if (log.n > 2) { log.turn.push(dy); if (Math.abs(c.turn) > 2.6 && pt < 1) log.flips++; pt = Math.abs(c.turn); } log.t += dt;
     return { ...s, x: sx / q, y: sy / q, mag, fly: !!w.fly, hold: false };
   };
   const pc = (a, p) => { const b = a.slice().sort((x, y) => x - y); return +(b[Math.floor(b.length * p)] || 0).toFixed(1); };
-  return { log, bot, stop: () => { I.read = old; }, report: () => JSON.stringify({ 秒: +log.t.toFixed(1), 天: d.game.day + 1, 階段: d.game.phase, 轉頭中位: pc(log.turn, 0.5), 轉頭九成: pc(log.turn, 0.9), 大翻轉: log.flips, 鏡頭距離: [pc(log.dist, 0.05), pc(log.dist, 0.5), pc(log.dist, 0.95)], 看不到自己: +(log.off / log.n * 100).toFixed(1) + '%', 結局: d.game.result?.end.id }) };
+  return { log, bot, stop: () => { I.read = old; }, report: () => JSON.stringify({ 秒: +log.t.toFixed(1), 天: d.game.day + 1, 階段: d.game.phase, 轉頭中位: pc(log.turn, 0.5), 轉頭九成: pc(log.turn, 0.9), 大翻轉: log.flips, 結局: d.game.result?.end.id }) };
 }
 // 每隔 gap 秒拍一張，拼成一張圖
 export function film(n = 12, gap = 1, cols = 4, when = () => true) {

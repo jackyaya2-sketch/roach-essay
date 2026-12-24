@@ -14,6 +14,7 @@ for (const [W, H] of SIZE) {
   f.style.width = W + 'px'; f.style.height = H + 'px'; await zz(60); const { game, view, hud } = w.dbg, bad = {}, add = (k, v) => { (bad[k] ||= []).push(v); bads++; }; view.resize(); w.dbg.state = 'play'; w.dbg.begin(); w.dbg.state = 'menu';
   const run = n => { for (let k = 0; k < n; k++) { view.frame(game, 1 / 60, { fear: 0, dead: 0 }); hud.update(game, view, 1 / 60, true); } }, sign = () => [['牌子', box('#goal.on span'), $('#goal').classList.contains('off')], ['阿嬤', box('#mood.on b'), $('#mood').classList.contains('off')]];
   run(20); { const [G, M] = sign(), T = box('#today.on span'); if (hit(G[1], T, 2)) add('開場：牌子x大字', ''); if (hit(M[1], T, 5)) add('開場：阿嬤x大字', ''); } hud.big = null;
+  for (const c of ['l', 'r']) { $('#dodge').className = c; const b = box('#dodge'); if (!b || b.left < 0 || b.right > W) add('左右箭頭出界', c); for (const [n, q] of [['稿紙', '#row'], ['鉛筆', '#pen'], ['日期', '#tag'], ['暫停', '#pause'], ['飛', '#fly'], ['搖桿', '#joy']]) if (hit(b, box(q), 3)) add('左右箭頭x' + n, c); } $('#dodge').className = '';
   for (const [gx, gz] of [[60, -150], [-150, 60], [40, 140]]) for (let i = 0; i < 12; i++) {
     const a = i * PI / 6, r = game.roach, g = game.gran; r.reset([-20, 0, -22], a); view.roach.reset(); view.cam.reset(a); g.set('chore'); g.x = gx; g.z = gz; run(14);
     const [G, M] = sign(), t = i * 30 + '°'; if (hit(G[1], M[1], 2) && (G[2] || M[2])) add('牌子x阿嬤', t);

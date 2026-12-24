@@ -8,20 +8,20 @@ import * as S from './sound.js';
 import './nozoom.js';
 const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wait = ms => new Promise(r => setTimeout(r, ms));
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('roach-' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('roach-' + k, JSON.stringify(v)); } catch { /* 無痕模式不能存，照玩 */ } } };
-const opt = { cam: 'back', calm: '0', mute: '0', ...store.get('opt', {}) }, game = new Game({ recent: store.get('recent', []) }), view = new View($('#view')), input = new Input($('#pad'), $('#joy'), $('#fly')), hud = new Hud(red => S.play(red ? 'red' : 'pencil'));
+const opt = { calm: matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0', mute: '0', ...store.get('opt', {}) }, game = new Game({ recent: store.get('recent', []) }), view = new View($('#view')), input = new Input($('#pad'), $('#joy'), $('#fly')), hud = new Hud(red => S.play(red ? 'red' : 'pencil'));
 const buzz = n => { if (navigator.userActivation?.hasBeenActive ?? true) navigator.vibrate?.(n); };
 let state = 'title', t = 0, dead = 0, homeT = 0, slow = 1, fear = 0, ready = false, stepT = 0, back = 'title', titleT = 1, freeze = 0, typing = null;
 const show = (id, on = true) => { $(id).hidden = !on; }, screen = id => { for (const s of ['#title', '#intro', '#dayend', '#over', '#menu']) show(s, s === id); };
-function apply() { view.cam.first = opt.cam === 'first'; view.cam.calm = opt.calm === '1'; S.setMute(opt.mute === '1'); for (const g of document.querySelectorAll('.seg')) for (const b of g.children) b.classList.toggle('on', b.dataset.v === opt[g.dataset.k]); store.set('opt', opt); }
-for (const g of document.querySelectorAll('.seg')) g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; opt[g.dataset.k] = b.dataset.v; apply(); view.cam.snap = true; S.play('button'); });
+function apply() { delete opt.cam; view.cam.calm = opt.calm === '1'; S.setMute(opt.mute === '1'); for (const g of document.querySelectorAll('.seg')) for (const b of g.children) b.classList.toggle('on', b.dataset.v === opt[g.dataset.k]); store.set('opt', opt); }
+for (const g of document.querySelectorAll('.seg')) g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; opt[g.dataset.k] = b.dataset.v; apply(); S.play('button'); });
 
 // ---------- 流程 ----------
 function play(on = true) { state = on ? 'play' : state; input.enabled = on; input.clear(); show('#hud', on); }
-function begin(how = 'start') { screen(null); if (how === 'start') game.start(); else if (how === 'again') game.again(); else game.next(); dead = 0; homeT = 0; slow = 1; fear = 0; freeze = 0; hud.reset(); hud.day(C.days[game.day]); hud.last = {}; events(); view.day(game.day, game); view.cam.reset(0); play(); today(); const seen = store.get('moves', 0); $('#hud').classList.toggle('fresh', seen < 2); if (seen < 2 && game.day === 0) tip(matchMedia('(pointer:fine)').matches ? 'WASD 跑，空白鍵飛，滑鼠拖曳看旁邊' : '拇指按這裡，往上推'); }
+function begin(how = 'start') { screen(null); if (how === 'start') game.start(); else if (how === 'again') game.again(); else game.next(); dead = 0; homeT = 0; slow = 1; fear = 0; freeze = 0; hud.reset(); hud.day(C.days[game.day]); hud.last = {}; events(); view.day(game.day, game); view.cam.reset(0); view.cam.dive = 1; play(); today(); const seen = store.get('moves', 0); $('#hud').classList.toggle('fresh', seen < 2); if (seen < 2 && game.day === 0) tip(matchMedia('(pointer:fine)').matches ? 'WASD 跑，空白鍵飛，滑鼠拖曳看旁邊' : '拇指按這裡，往上推'); }
 let todayT = 0, todayKeep = false; const WHERE = ['在餐桌上', '在流理台上', '在冰箱頂上']; function today() { const d = game.dish; big(`把<b>${d.name}</b>搬回家<small>${WHERE[game.day]}，跟著黃色箭頭走</small>`); todayT = 3.6; todayKeep = false; }
   function big(html) { $('#today').innerHTML = `<span>${html}</span>`; $('#today').classList.add('on'); hud.big = $('#today span').getBoundingClientRect(); }   // 記住大字在哪裡，路標會自己讓開
 // 只有前幾次會出現的大字：她要回頭了、拖鞋要下來了
-  const HINT = { 'g:cue': ['別動！', 3], 'g:aim': ['跑出圈圈！', 2] }; function hint(k) { const [text, max] = HINT[k], n = store.get('h' + k, 0); if (n >= max || game.roach.mode === 'fly') return; store.set('h' + k, n + 1); big(`<b>${text}</b>`); todayT = 1.1; todayKeep = true; }
+  const HINT = { 'g:cue': ['別動！', 3], 'g:aim': ['往亮的地方跑！', 2] }; function hint(k) { const [text, max] = HINT[k], n = store.get('h' + k, 0); if (n >= max || game.roach.mode === 'fly') return; store.set('h' + k, n + 1); big(`<b>${text}</b>`); todayT = 1.1; todayKeep = true; }
 let tipT = 0; function tip(s, d = 6) { $('#tip').textContent = s; $('#tip').classList.add('on'); tipT = d; }
 async function intro() {
   state = 'intro'; screen('#intro'); const p = $('#intro .grid'), el = $('#intro'); let skip = false; const go = () => { skip = true; }; el.addEventListener('pointerdown', go); el.classList.remove('hit'); p.textContent = '';
@@ -29,7 +29,7 @@ async function intro() {
   S.play('whoosh'); await wait(skip ? 0 : 60); el.classList.add('hit'); await wait(150); S.play('slap'); buzz(60); await wait(420); el.removeEventListener('pointerdown', go); store.set('intro', 1); begin(); view.cam.shake(1);
 }
 function finishDay() {   // 帶著菜回到家：看一下家裡，再看今天這一段
-  state = 'home'; input.enabled = false; show('#hud', false); homeT = 0.001; view.cam.snap = true; view.roach.carry(null); view.stock(game.day + 1); S.play('home'); const last = game.phase === 'done';
+  state = 'home'; input.enabled = false; show('#hud', false); homeT = 0.001; view.cam.snap = true; view.roach.carry(null); view.self.carry(null); view.stock(game.day + 1); S.play('home'); const last = game.phase === 'done';
   setTimeout(() => { if (state !== 'home') return; const d = C.days[game.day]; screen('#dayend'); $('#dayend h2').textContent = `${d.date}　${d.name}`; $('#next').textContent = last ? '交作文' : '下一天'; type($('#dayend .lines'), game.essay.text[game.day] || ''); }, 1500);
 }
 function type(el, text, cps = 55) { clearInterval(typing); el.textContent = ''; const a = [...text]; let i = 0; const t0 = performance.now(); typing = setInterval(() => { const n = Math.min(a.length, Math.floor((performance.now() - t0) / 1000 * cps)); if (n > i) { el.textContent = a.slice(0, i = n).join(''); el.scrollTop = 1e6; S.play('pencil'); } if (i >= a.length) clearInterval(typing); }, 30); }
@@ -51,8 +51,8 @@ document.addEventListener('visibilitychange', () => { S.pause(document.hidden); 
 function events() {
   const r = game.roach, g = game.gran, V = view, far = () => Math.hypot(g.x - r.p.x, g.z - r.p.z);
   for (const e of game.events) {
-    const t = e.type; if (t === 'eat') { S.play('eat'); const f = e.food; V.food.burst(f.x * 0.01, f.y * 0.01 + 0.006, f.z * 0.01, 7, { rice: '#fffdf4', peanut: '#e0ab64', sausage: '#c2473a', onion: '#8fd05a', seed: '#4a3f3a', shrimp: '#f29a76' }[f.type], { speed: 0.13, up: 0.32, size: 1.7 }); V.roach.sq = 1; }
-    else if (t === 'dish') { S.play('dish'); V.roach.carry(V.plate(game.day, true)); V.roach.sq = 1; buzz(30); } else if (t === 'home') { if (game.phase !== 'done') finishDay(); }
+    const t = e.type; if (t === 'eat') { S.play('eat'); const f = e.food; V.food.burst(f.x * 0.01, f.y * 0.01 + 0.006, f.z * 0.01, 7, { rice: '#fffdf4', peanut: '#e0ab64', sausage: '#c2473a', onion: '#8fd05a', seed: '#4a3f3a', shrimp: '#f29a76' }[f.type], { speed: 0.13, up: 0.32, size: 1.7 }); V.self.grab = 1; }
+    else if (t === 'dish') { S.play('dish'); V.roach.carry(V.plate(game.day, 'back')); V.self.carry(V.plate(game.day, 'eyes')); V.self.grab = 1; buzz(30); } else if (t === 'home') { if (game.phase !== 'done') finishDay(); }
     else if (t === 'talk') { $('#talk').innerHTML = ''; const s = document.createElement('span'); s.textContent = e.text; $('#talk').append(s); $('#talk').classList.add('on'); hud.said = 1.6; if (e.key !== 'scream' && e.key !== 'rage' && e.key !== 'alarm') S.play(e.key === 'notice' ? 'huh' : 'mumble'); } else if (t === 'hungry') S.play('low'); else if (t === 'near') { S.play('near'); slow = 0.32; buzz(25); }
     else if (t === 'r:step') S.play('tick'); else if (t === 'r:land') { S.play('land'); V.roach.sq = 1; if (e.hard > 40) V.food.burst(r.p.x * 0.01, r.p.y * 0.01, r.p.z * 0.01, 8, '#d8cfbf', { flat: true, speed: 0.22, up: 0.05, size: 3 }); } else if (t === 'r:hop' || t === 'r:climb') S.play('hop'); else if (t === 'r:cling') { S.play('cling'); V.roach.sq = 1; } else if (t === 'r:fly') S.play('whoosh'); else if (t === 'r:tired') { S.play('tired'); tip('翅膀還在休息', 1.2); }
     else if (t === 'g:notice') S.play('notice'); else if (t === 'g:alarm') S.play('alarm'); else if (t === 'g:scream') { S.play('scream'); V.cam.shake(0.6); } else if (t === 'g:rage') S.play('rage'); else if (t === 'g:lost') S.play('gone');

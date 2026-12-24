@@ -71,7 +71,7 @@ uniform vec4 uHole;   // 蟑螂在畫面上的位置、多遠、洞多大：擋�
 #endif
 void main() {
   #ifdef HOLE
-  float hd = distance(cameraPosition, vW), hk = max((1.0 - smoothstep(0.55, 1.0, distance(gl_FragCoord.xy, uHole.xy) / uHole.w)) * step(hd, uHole.z - 0.025), 1.0 - smoothstep(0.07, 0.17, hd)) * 0.97;
+  float hd = distance(cameraPosition, vW), hk = max((1.0 - smoothstep(0.55, 1.0, distance(gl_FragCoord.xy, uHole.xy) / uHole.w)) * step(hd, uHole.z - 0.025), 1.0 - smoothstep(0.07, 0.17, hd)) * 0.97 * step(0.0, uHole.w);
   if (hk > 0.0) { vec2 b = mod(floor(gl_FragCoord.xy), 4.0); float t = mod(b.x, 2.0) * 0.5 + mod(b.x + b.y, 2.0) * 0.25 + mod(floor(b.x * 0.5), 2.0) * 0.125 + mod(floor(b.x * 0.5) + floor(b.y * 0.5), 2.0) * 0.0625; if (hk > fract(t + mod(b.y, 2.0) * 0.5) * 0.94 + 0.03) discard; }
   #endif
   vec3 N = normalize(vN);

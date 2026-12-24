@@ -88,12 +88,34 @@ export const granNav = grid(10, 17, b => b.y0 < 140 && b.y1 > 8 && !b.wall && b.
 let bug = null; export const bugNav = () => bug || (bug = grid(6, 2.6, b => b.y0 < 2.6 && !b.wall));
 
 // ---------- 阿嬤在哪裡做家事 ----------
+// loud：這件家事多吵（越吵越聽不到你）；sit：坐著做；cue：聲音停下來時作文寫哪一句
 export const CHORES = {
-  chop: { x: -29, z: -174, yaw: Math.PI, loud: 0.5, name: '切菜' }, wash: { x: 49, z: -174, yaw: Math.PI, loud: 0.35, name: '洗碗' }, stew: { x: 131, z: -174, yaw: Math.PI, loud: 0.75, name: '攪滷肉' },
-  doze: { x: 16, z: 14, yaw: Math.PI / 2, loud: 0.4, name: '打瞌睡' },
+  chop: { x: -29, z: -174, yaw: Math.PI, loud: 0.5, name: '切菜', cue: 'cueChop' }, wash: { x: 49, z: -174, yaw: Math.PI, loud: 0.35, name: '洗碗', cue: 'cueWash' }, stew: { x: 131, z: -174, yaw: Math.PI, loud: 0.75, name: '攪滷肉', cue: 'cueStew' },
+  doze: { x: 16, z: 14, yaw: Math.PI / 2, loud: 0.4, name: '打瞌睡', sit: true },
+  steam: { x: 110, z: -174, yaw: Math.PI, loud: 0.7, name: '炊粿', cue: 'cueSteam' },
+  tv: { x: 16, z: 14, yaw: -1.29, loud: 0.55, name: '看電視', sit: true, cue: 'cueTv' },
+  serve: { x: 50, z: -66, yaw: 0.2, loud: 0.3, name: '擺碗筷', cue: 'cueServe' },
+  // 大掃除：拿著掃把在廚房繞圈
+  sw1: { x: -80, z: -110, yaw: 0, loud: 0.45, name: '掃地', cue: 'cueSweep' }, sw2: { x: -70, z: 70, yaw: 0.9, loud: 0.45, name: '掃地', cue: 'cueSweep' }, sw3: { x: 100, z: 150, yaw: 2.6, loud: 0.45, name: '掃地', cue: 'cueSweep' }, sw4: { x: 130, z: -100, yaw: -2.2, loud: 0.45, name: '掃地', cue: 'cueSweep' },
 };
-// ---------- 三天的菜放在哪裡 ----------
-export const DISHES = { powder: { x: 66, y: 74, z: -22, name: '花生粉' }, melon: { x: 88, y: 88.5, z: -209, name: '瓜子' }, sausage: { x: -183, y: 197, z: -206, name: '香腸' } };
+// ---------- 九天要搬的東西放在哪裡 ----------
+// where：大字怎麼說；foot、face、out、jump 是給機器人試玩用的：從地上哪一點開始、朝哪邊推、拿到以後往哪邊走下來、要不要先跳上去
+export const DISHES = {
+  powder: { x: 66, y: 74, z: -22, name: '花生粉', where: '在餐桌上', foot: [46.5, -32.5], face: [1, 0], out: [-1, 0] },
+  melon: { x: 88, y: 88.5, z: -209, name: '瓜子', where: '在流理台上', foot: [88, -187], face: [0, -1], out: [0, 1], jump: true },
+  sausage: { x: -183, y: 197, z: -206, name: '香腸', where: '在冰箱頂上', foot: [-183, -176], face: [0, -1], out: [0, 1], jump: true },
+  ball: { x: 186, y: 164, z: 196, name: '湯圓', where: '在菜櫥頂上', foot: [152, 196], face: [1, 0], out: [-1, 0], jump: true },
+  move: { x: 199, y: 0, z: 84, name: '家當', where: '', foot: [199, 84] },
+  cake: { x: 168, y: 94, z: -209, name: '年糕', where: '在瓦斯爐上', foot: [168, -187], face: [0, -1], out: [0, 1], jump: true },
+  cookie: { x: -118, y: 0, z: 128, name: '餅乾', where: '在電視前面的地上', foot: [-118, 128] },
+  pork: { x: 52, y: 74, z: 10, name: '滷肉', where: '在阿嬤旁邊的桌上', foot: [46.5, 52.5], face: [1, 0], out: [0, 1] },
+  fish: { x: 72, y: 74, z: 34, name: '魚', where: '在餐桌上', foot: [46.5, 52.5], face: [1, 0], out: [-1, 0] },
+};
+// 大掃除那天躲的地方：米甕和牆壁中間
+export const NOOK = { x0: 189, x1: 210, z0: 52, z1: 112 };
+export const inNook = (x, z, y) => y < 3 && x > NOOK.x0 && x < NOOK.x1 && z > NOOK.z0 && z < NOOK.z1;
+// 滷肉鍋：掉進去就出不來了
+export const POT = { x: 134, z: -229, r: 12.5, y: 118 };
 // 第一天的碎屑：從家門口一路排到桌腳，再排到花生粉
 export const TRAIL = [[-158, 0, -166], [-144, 0, -148], [-126, 0, -133], [-105, 0, -119], [-82, 0, -107], [-57, 0, -96], [-31, 0, -84], [-5, 0, -70], [21, 0, -55], [43, 0, -42], [56, 74, -32]];
 // 鏡頭用：從 a 往 b 看，第一個擋住的東西在幾成的地方（1＝沒擋住）。細細的桌腳不算

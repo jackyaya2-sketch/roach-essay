@@ -16,7 +16,7 @@ export class Roach {
     this.p = { x, y, z }; this.n = { ...UP }; this.f = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
     this.mode = 'walk'; this.on = support(x, z, y).on; this.wall = null;
     this.v = 0; this.vx = 0; this.vy = 0; this.vz = 0; this.gait = 'still'; this.still = 0; this.push = 0; this.hop = null;
-    this.flyT = 0; this.cool = 0; this.time = 0; this.stepAcc = 0; this.carry = null; this.fast = 1; this.airT = 0;
+    this.flyT = 0; this.cool = 0; this.time = 0; this.stepAcc = 0; this.carry = null; this.fast = 1; this.airT = 0; this.k = 1; this.held = null; this.noFly = false;   // k：現在的速度倍率（白霧、修辭卡）；held：被黏住或在畚箕裡，動不了
     this.events.length = 0;
   }
   say(type, o) { this.events.push({ type, ...o }); }
@@ -27,6 +27,7 @@ export class Roach {
   // cmd：{ x, y, z 想去的方向（世界座標）, power 0~1, fly 剛按下飛, hold 按著飛 }
   update(dt, cmd) {
     this.time += dt; if (this.cool > 0 && this.mode !== 'fly') this.cool = Math.max(0, this.cool - dt);
+    if (this.held) { this.v = 0; this.still = 0; this.gait = 'still'; return; }
     const go = cmd.power > 0.15;
     if (cmd.fly) this.pressFly(cmd);
     if (this.mode === 'hop') this.doHop(dt);
@@ -34,7 +35,7 @@ export class Roach {
     else if (this.mode === 'air') this.doAir(dt, cmd);
     else {
       this.gait = !go ? 'still' : cmd.power < 0.62 ? 'walk' : 'run';
-      const want = (this.gait === 'still' ? 0 : this.gait === 'walk' ? R.walk : R.run * this.fast) * (this.carry ? R.carry : 1) * (this.mode === 'climb' ? R.climb : 1);
+      const want = (this.gait === 'still' ? 0 : this.gait === 'walk' ? R.walk : R.run * this.fast) * (this.carry ? R.carry : 1) * (this.mode === 'climb' ? R.climb : 1) * this.k;
       this.v += (want - this.v) * Math.min(1, (want < this.v ? 15 : R.accel) * dt); if (!go && this.v < 0.6) this.v = 0;
       if (this.mode === 'walk') this.doWalk(dt, cmd, go); else this.doClimb(dt, cmd, go);
       if (this.gait === 'run' && this.v > 20) { this.stepAcc += this.v * dt; if (this.stepAcc > 5) { this.stepAcc = 0; this.say('step'); } }
@@ -89,6 +90,7 @@ export class Roach {
     if (p.y >= b.y1 - 0.05 && vy > 0) {
       if (b.top) { const q = { x: p.x - n.x * 2.2, z: p.z - n.z * 2.2 }; if (headroom(q.x, q.z, b.y1) > R.tall && !this.pushOut({ ...q }, b.y1)) { p.x = clamp(q.x, b.x0 + 0.4, b.x1 - 0.4); p.z = clamp(q.z, b.z0 + 0.4, b.z1 - 0.4); p.y = b.y1; this.toWalk({ x: -n.x, y: 0, z: -n.z }); this.arrive(b); return; } }
       p.y = Math.min(p.y, b.y1 - 0.1);
+      if (!b.top) { const c = BOXES.find(c => c !== b && c.climb && Math.abs(c.y0 - b.y1) < 1.5 && c.x0 < b.x1 + 1 && c.x1 > b.x0 - 1 && c.z0 < b.z1 + 1 && c.z1 > b.z0 - 1); if (c && this.reachOver(c, -7)) return; }   // 椅腳比椅面還凸出來一點：直接翻到椅面的邊上，不要卡在腳尖
     }
     p.y = Math.min(p.y, ROOM.h - 7);
     // 爬到底：回到地上（或下面的檯面）
@@ -108,9 +110,9 @@ export class Roach {
     if (c.climb && Math.abs(side) > 1e-4) { const sg = side > 0 ? -1 : 1, m = ax === 'x' ? { x: sg, y: 0, z: 0 } : { x: 0, y: 0, z: sg }; Object.assign(p, old); if (old.y < c.y1 - 0.2 && old.y > c.y0) { p.x += n.x * 0.6; p.z += n.z * 0.6; this.attach(c, m); this.f = { x: n.x, y: 0, z: n.z }; return; } }
     Object.assign(p, old); this.v *= 0.5;
   }
-  reachOver(c) {   // 從底下翻到 c 的外側面（桌腳 → 桌緣）
+  reachOver(c, lo = -0.5) {   // 從底下翻到 c 的外側面（桌腳 → 桌緣）
     if (!c.climb) return false; let best = null;
-    for (const m of FACES) { const at = faceAt(c, m), d = m.x ? (at - this.p.x) * m.x : (at - this.p.z) * m.z; if (d < -0.5 || d > 13) continue; const q = { x: m.x ? at : clamp(this.p.x, c.x0 + 1, c.x1 - 1), y: Math.min(c.y1 - 0.6, c.y0 + 1), z: m.z ? at : clamp(this.p.z, c.z0 + 1, c.z1 - 1) }; if (insideAny(q.x + m.x, q.y, q.z + m.z, c)) continue; const k = d - dot(m, this.n) * 4; if (!best || k < best.k) best = { k, q, m }; }
+    for (const m of FACES) { const at = faceAt(c, m), d = m.x ? (at - this.p.x) * m.x : (at - this.p.z) * m.z; if (d < lo || d > 13) continue; const q = { x: m.x ? at : clamp(this.p.x, c.x0 + 1, c.x1 - 1), y: Math.min(c.y1 - 0.6, c.y0 + 1), z: m.z ? at : clamp(this.p.z, c.z0 + 1, c.z1 - 1) }; if (insideAny(q.x + m.x, q.y, q.z + m.z, c) || insideAny(q.x + m.x, c.y1 - 0.3, q.z + m.z, c)) continue; const k = d - dot(m, this.n) * 4; if (!best || k < best.k) best = { k, q, m }; }
     if (!best) return false; this.jump(best.q, best.m, c, 0.2, 3); return true;
   }
   toWalk(f) { this.mode = 'walk'; this.n = { ...UP }; this.wall = null; this.push = 0; const l = Math.hypot(f.x, f.z) || 1; this.f = { x: f.x / l, y: 0, z: f.z / l }; }
@@ -141,6 +143,7 @@ export class Roach {
   pressFly(cmd) {
     if (this.mode === 'fly' || this.mode === 'hop') return;
     const g = this.canGrab(); if (g) { this.jump(g.q, g.m, g.b, 0.16, 2); return; }
+    if (this.noFly) { this.say('heavy'); return; }
     if (this.cool > 0) { this.say('tired'); return; }
     const n = this.n, side = this.mode === 'climb'; this.leap(side ? n.x * 40 : this.f.x * Math.max(30, this.v), R.flyUp * 0.9, side ? n.z * 40 : this.f.z * Math.max(30, this.v));
     if (side) { this.p.x += n.x * 2; this.p.z += n.z * 2; this.f = { ...n }; }

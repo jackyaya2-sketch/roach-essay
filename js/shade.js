@@ -4,7 +4,7 @@ import { THREE } from './core.js';
 export const RANGE = [2.2, 5, 2.2, 3];     // 檔案裡的 1.0 代表多亮（燈、太陽、天光、冰箱底下的小燈泡），要和 tools/bake.mjs 一致
 export const FLOOR = [-2.1, -2.6, 4.2, 5.2];   // 地板光線貼圖蓋住的範圍
 const one = (r, g, b, a) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
-export const G = { uLamp: { value: new THREE.Color(1, 0.86, 0.66) }, uSun: { value: new THREE.Color(1, 0.86, 0.62) }, uAmb: { value: new THREE.Color(0.9, 0.93, 1) }, uHome: { value: new THREE.Color(2.5, 1.72, 1.02) }, uWin: { value: new THREE.Color(1, 1, 1) }, uBulb: { value: 1 }, uEx: { value: 1 }, uLm: { value: one(120, 0, 150, 0) }, uDetail: { value: null }, uEnv: { value: null }, uHole: { value: new THREE.Vector4(0, 0, 0, 1) } };
+export const G = { uLamp: { value: new THREE.Color(1, 0.86, 0.66) }, uSun: { value: new THREE.Color(1, 0.86, 0.62) }, uAmb: { value: new THREE.Color(0.9, 0.93, 1) }, uHome: { value: new THREE.Color(2.5, 1.72, 1.02) }, uWin: { value: new THREE.Color(1, 1, 1) }, uBulb: { value: 1 }, uEx: { value: 1 }, uLm: { value: one(120, 0, 150, 0) }, uDetail: { value: null }, uEnv: { value: null }, uHole: { value: new THREE.Vector4(0, 0, 0, 1) }, uFog: { value: new THREE.Vector4(0.8, 0.8, 0.8, 0) } };   // uFog：霧的顏色、一公尺有多濃
 
 // 紋路：木紋、布紋、斑點、編織各一個通道
 function makeDetail() {
@@ -55,7 +55,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 const FRAG = `
-uniform vec3 uLamp, uSun, uAmb, uHome, uWin, uTint, uGlow; uniform float uEx, uAlpha, uBulb; uniform sampler2D uDetail; uniform samplerCube uEnv;
+uniform vec3 uLamp, uSun, uAmb, uHome, uWin, uTint, uGlow; uniform vec4 uFog; uniform float uEx, uAlpha, uBulb; uniform sampler2D uDetail; uniform samplerCube uEnv;
 varying vec4 vCol; varying vec4 vMat; varying vec2 vUv2; varying vec3 vN; varying vec3 vW; varying vec4 vE;
 #ifdef LMAP
 uniform sampler2D uLm;
@@ -111,6 +111,7 @@ void main() {
   col += env * (F0 * ab.x + ab.y) * mix(E, vec3(lum), 0.4) * (1.0 - 0.35 * rough);
   col += vMat.w < 0.0 ? alb * -vMat.w * uWin : alb * vMat.w * uBulb;   // 窗外的天色跟著白天晚上變
   col += uGlow * (0.25 + 0.75 * pow(1.0 - nv, 2.0));
+  if (uFog.w > 0.0) col = mix(uFog.rgb, col, exp(-distance(cameraPosition, vW) * uFog.w));
   col = neutral(col * uEx); col = mix(col * 12.92, 1.055 * pow(max(col, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));
   gl_FragColor = vec4(col + (hash(gl_FragCoord.xy * 0.37) - 0.5) / 255.0, alpha);
 }`;
